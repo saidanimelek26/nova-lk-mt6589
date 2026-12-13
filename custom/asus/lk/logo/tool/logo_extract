@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Extract one RGB565 image from a MediaTek LK logo.bin.
+
+The LK logo container is:
+
+    offset 0x000: 0x58881688 magic, payload size, "LOGO" name
+    offset 0x200: payload
+        u32 image_count
+        u32 total_size
+        u32 offset[image_count]   (relative to payload start)
+        zlib streams
+
+This tool writes the decompressed image as little-endian RGB565, top-down,
+which is the format expected by the LK logo code and by boot_logo.
+
+Usage: logo_extract input.bin index output.raw
+"""
+import struct
+import sys
+import zlib
+
+
+def main(argv):
+    if len(argv) != 4:
+        sys.stderr.write("usage: logo_extract input.bin index output.raw\n")
+        return 2
+
+    src, index_s, dst = argv[1], argv[2], argv[3]
+    index = int(index_s, 0)
+
+    data = open(src, "rb").read()
+    magic, payload_size = struct.unpack_from("<II", data, 0)
+    if magic != 0x58881688:
+        sys.stderr.write("bad logo magic 0x%08x\n" % magic)
+        return 1
+    if payload_size > len(data) - 0x200:
+        sys.stderr.write("logo payload is truncated\n")
+        return 1
+
+    payload = data[0x200:0x200 + payload_size]
+    count, total = struct.unpack_from("<II", payload, 0)
+    if count == 0 or count > 256:
+        sys.stderr.write("bad image count %d\n" % count)
+        return 1
+    if index < 0 or index >= count:
+        sys.stderr.write("index %d is outside 0..%d\n" % (index, count - 1))
+        return 1
+
+    offsets = [struct.unpack_from("<I", payload, 8 + i * 4)[0]
+               for i in range(count)]
+    start = offsets[index]
+    end = offsets[index + 1] if index + 1 < count else total
+    if not (0 <= start < end <= len(payload)):
+        sys.stderr.write("bad image bounds %d..%d\n" % (start, end))
+        return 1
+
+    raw = zlib.decompress(payload[start:end])
+    with open(dst, "wb") as f:
+        f.write(raw)
+    sys.stderr.write("extracted image %d: %d bytes\n" % (index, len(raw)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

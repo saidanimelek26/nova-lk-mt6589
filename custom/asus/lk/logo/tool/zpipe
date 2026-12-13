@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Standalone reimplementation of the MediaTek LK zpipe logo packer.
+
+Original usage (from the shipped binary):
+  zpipe -l <level> <output> <input1> [input2 ...]
+
+Container format used by mt_logo.c:
+  u32 count
+  u32 total_file_size
+  u32 offset[count]        (absolute offsets of each zlib stream)
+  zlib stream per input    (deflate level <level>)
+"""
+import struct
+import sys
+import zlib
+
+
+def main(argv):
+    if len(argv) < 5 or argv[1] != '-l':
+        sys.stderr.write('Usage: zpipe -l n output input1 [input2]\n')
+        return 1
+    level = int(argv[2], 10)
+    out_path = argv[3]
+    inputs = argv[4:]
+    count = len(inputs)
+    header_size = (count + 2) * 4
+    blobs = []
+    offsets = []
+    pos = header_size
+    for path in inputs:
+        with open(path, 'rb') as f:
+            data = f.read()
+        blob = zlib.compress(data, level)
+        offsets.append(pos)
+        pos += len(blob)
+        blobs.append(blob)
+    header = struct.pack('<II', count, pos)
+    header += b''.join(struct.pack('<I', o) for o in offsets)
+    with open(out_path, 'wb') as f:
+        f.write(header)
+        for blob in blobs:
+            f.write(blob)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))

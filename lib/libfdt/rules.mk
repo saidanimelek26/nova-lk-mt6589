@@ -1,0 +1,15 @@
+LOCAL_DIR := $(GET_LOCAL_DIR)
+
+INCLUDES += -I$(LOCAL_DIR)/include
+
+OBJS += \
+	$(LOCAL_DIR)/acpi.o \
+	$(LOCAL_DIR)/fdt.o \
+	$(LOCAL_DIR)/fdt_addresses.o \
+	$(LOCAL_DIR)/fdt_empty_tree.o \
+	$(LOCAL_DIR)/fdt_ro.o \
+	$(LOCAL_DIR)/fdt_rw.o \
+	$(LOCAL_DIR)/fdt_strerror.o \
+	$(LOCAL_DIR)/fdt_sw.o \
+	$(LOCAL_DIR)/fdt_wip.o \
+	$(LOCAL_DIR)/fdt_overlay.o
