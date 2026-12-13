@@ -22,3 +22,6 @@ ENABLE_TRUSTZONE := 0
 # Build logo.bin as part of the default target (after replacing the i386
 # host tools with portable implementations).
 LK_BUILD_LOGO ?= 1
+
+# Build the NOVA boot menu and its GT911 touch driver.
+MTK_NOVA_BOOT_MENU := yes
