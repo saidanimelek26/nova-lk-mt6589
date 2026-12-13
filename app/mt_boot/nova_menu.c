@@ -45,7 +45,7 @@ extern int nova_touch_poll(int *x, int *y, int *pressed);
 #endif
 
 #ifndef NOVA_TOUCH_ENABLE
-#define NOVA_TOUCH_ENABLE 1
+#define NOVA_TOUCH_ENABLE 0
 #endif
 
 #define C_BG		0x0A0F1A

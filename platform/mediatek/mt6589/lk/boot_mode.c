@@ -67,7 +67,9 @@ static void nova_boot_menu_hook(void)
 	mt_disp_wait_idle();
 	mt65xx_backlight_on();
 	nova_boot_menu();
-	mtk_wdt_init();
+	/* Leave the watchdog off for the kernel handoff: LK arms it with a
+	 * 10 s timeout, which is shorter than the kernel boot time. */
+	mtk_wdt_disable();
 	printf("[NOVA] boot mode after menu = %d\n", g_boot_mode);
 }
 #endif
