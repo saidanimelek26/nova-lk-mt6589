@@ -44,6 +44,10 @@ extern int nova_touch_poll(int *x, int *y, int *pressed);
 #define NOVA_MENU_TIMEOUT_MS 0
 #endif
 
+#ifndef NOVA_TOUCH_ENABLE
+#define NOVA_TOUCH_ENABLE 0
+#endif
+
 #define C_BG		0x0A0F1A
 #define C_SURFACE	0x141E33
 #define C_SURFACE_SEL	0x0F3A52
@@ -214,7 +218,9 @@ void nova_boot_menu(void)
 {
 	int selected = 1;	/* Boot to System, same default as Nova */
 	int prev_up, prev_down, prev_power;
+#if NOVA_TOUCH_ENABLE
 	int touch_x = 0, touch_y = 0, touch_pressed = 0, touch_prev = 0;
+#endif
 #if NOVA_MENU_TIMEOUT_MS > 0
 	unsigned long start = get_timer(0);
 #endif
@@ -228,9 +234,11 @@ void nova_boot_menu(void)
 	else if (nova_charger_online && nova_charger_online())
 		mt65xx_leds_brightness_set(6, 80);
 
-	nova_touch_init();
-
 	draw_menu(selected);
+
+#if NOVA_TOUCH_ENABLE
+	nova_touch_init();
+#endif
 
 	/* Ignore a key that was already held when the menu appeared. */
 	prev_up = mtk_detect_key(MT65XX_MENU_SELECT_KEY) ? 1 : 0;
@@ -261,6 +269,7 @@ void nova_boot_menu(void)
 		prev_down = down;
 		prev_power = power;
 
+#if NOVA_TOUCH_ENABLE
 		if (nova_touch_poll(&touch_x, &touch_y, &touch_pressed) == 0) {
 			if (touch_pressed && !touch_prev) {
 				int idx = nova_menu_hit(touch_x, touch_y);
@@ -275,6 +284,7 @@ void nova_boot_menu(void)
 			}
 			touch_prev = touch_pressed;
 		}
+#endif
 
 #if NOVA_MENU_TIMEOUT_MS > 0
 		if (get_timer(start) >= NOVA_MENU_TIMEOUT_MS)
