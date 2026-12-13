@@ -1,9 +1,9 @@
 # NOVA LK for MT6589
 
 Standalone Little Kernel build for the MediaTek MT6589 platform, used as the
-bootloader of the Supra M845G tablet.  It provides the NOVA boot menu with
-key and touch input, and hands control back to the MediaTek loader for the
-normal, recovery and fastboot paths.
+bootloader of the Supra M845G tablet.  It provides the NOVA boot menu, with key
+input and an experimental Goodix GT911 touch driver, and hands control back to
+the MediaTek loader for the normal, recovery and fastboot paths.
 
 ## Requirements
 
@@ -16,14 +16,32 @@ normal, recovery and fastboot paths.
 TOOLCHAIN_BIN=$HOME/toolchains/arm-linux-androideabi-4.9/bin ./build.sh
 ```
 
-The script accepts `clean` and `-jN`.  Output is written to
-`build/build-asus/`:
+The script accepts `clean` and `-jN`.  Output is written to `build/build-asus/`:
 
 ```text
-lk               ELF image
-lk.bin           bootloader image (512-byte MTK header + payload)
-logo.bin         boot logo
+lk                ELF image
+lk.bin            bootloader image (512-byte MTK header + payload)
+lk-no-mtk-header.bin
+logo.bin          boot logo
 ```
+
+`lk.bin` is the image written to the UBOOT partition.
+
+## Configuration
+
+`local.mk` enables the boot menu:
+
+```make
+MTK_NOVA_BOOT_MENU := yes
+```
+
+The GT911 driver is experimental.  It is compiled out by default; set
+`NOVA_TOUCH_ENABLE` to 1 in `app/mt_boot/nova_menu.c` to include it.  The menu
+is drawn before touch initialisation, so a touch failure cannot hide it.
+
+After the menu, LK leaves the hardware watchdog disabled for the kernel
+handoff.  LK arms it with a 10 s timeout, which is shorter than the kernel boot
+time and caused resets before the kernel watchdog driver was probed.
 
 ## Layout
 
